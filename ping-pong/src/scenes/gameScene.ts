@@ -20,6 +20,8 @@ export class GameScene extends Phaser.Scene {
   private elapsedSec = 0;
   private speedBoosted1 = false;
   private speedBoosted2 = false;
+  private speedBoosted3 = false;
+  private speedBoosted4 = false;
 
   private scoreManager = new ScoreManager();
 
@@ -122,6 +124,8 @@ export class GameScene extends Phaser.Scene {
     this.elapsedSec = 0;
     this.speedBoosted1 = false;
     this.speedBoosted2 = false;
+    this.speedBoosted3 = false;
+    this.speedBoosted4 = false;
 
     const angle = Phaser.Math.Between(200, 340); // 上方向に飛ぶ角度
     const rad = Phaser.Math.DegToRad(angle);
@@ -140,7 +144,7 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     if (!this.isStarted || this.isGameOver) return;
 
-    // 経過秒数を加算し、30秒・60秒でスピードアップ
+    // 経過秒数を加算し、30秒・60秒・90秒・120秒でスピードアップ
     this.elapsedSec += delta / 1000;
     this.elapsedText.setText(`けいか時間: ${Math.floor(this.elapsedSec)}びょう`);
     if (!this.speedBoosted1 && this.elapsedSec >= GAME_CONFIG.SPEED_BOOST_SEC_1) {
@@ -150,6 +154,14 @@ export class GameScene extends Phaser.Scene {
     if (!this.speedBoosted2 && this.elapsedSec >= GAME_CONFIG.SPEED_BOOST_SEC_2) {
       this.speedBoosted2 = true;
       this.applySpeedBoost(GAME_CONFIG.SPEED_BOOST_MULTIPLIER_2);
+    }
+    if (!this.speedBoosted3 && this.elapsedSec >= GAME_CONFIG.SPEED_BOOST_SEC_3) {
+      this.speedBoosted3 = true;
+      this.applySpeedBoost(GAME_CONFIG.SPEED_BOOST_MULTIPLIER_3);
+    }
+    if (!this.speedBoosted4 && this.elapsedSec >= GAME_CONFIG.SPEED_BOOST_SEC_4) {
+      this.speedBoosted4 = true;
+      this.applySpeedBoost(GAME_CONFIG.SPEED_BOOST_MULTIPLIER_4);
     }
 
     // ボールとパドルの衝突
