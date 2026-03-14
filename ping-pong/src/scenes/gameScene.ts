@@ -7,6 +7,7 @@ export class GameScene extends Phaser.Scene {
   private paddle!: Phaser.GameObjects.Rectangle;
   private ballBody!: Phaser.Physics.Arcade.Body;
   private paddleBody!: Phaser.Physics.Arcade.StaticBody;
+  private blocks!: Phaser.GameObjects.Group;
 
   private score = 0;
   private scoreText!: Phaser.GameObjects.Text;
@@ -33,14 +34,18 @@ export class GameScene extends Phaser.Scene {
     const W = this.scale.width;
     const H = this.scale.height;
     const isMobile = H > W;
-    const ballRadius    = isMobile ? GAME_CONFIG.BALL_RADIUS_MOBILE  : GAME_CONFIG.BALL_RADIUS;
-    const paddleHeight  = isMobile ? GAME_CONFIG.PADDLE_HEIGHT_MOBILE : GAME_CONFIG.PADDLE_HEIGHT;
+    const ballRadius   = isMobile ? GAME_CONFIG.BALL_RADIUS_MOBILE    : GAME_CONFIG.BALL_RADIUS;
+    const paddleHeight = isMobile ? GAME_CONFIG.PADDLE_HEIGHT_MOBILE   : GAME_CONFIG.PADDLE_HEIGHT;
+    const paddleYOff   = isMobile ? GAME_CONFIG.PADDLE_Y_OFFSET_MOBILE : GAME_CONFIG.PADDLE_Y_OFFSET;
 
     // 背景
     this.add.rectangle(W / 2, H / 2, W, H, GAME_CONFIG.BACKGROUND_COLOR);
 
+    // ブロック
+    this.createBlocks();
+
     // パドル
-    const paddleY = H - GAME_CONFIG.PADDLE_Y_OFFSET;
+    const paddleY = H - paddleYOff;
     this.paddle = this.add.rectangle(W / 2, paddleY, GAME_CONFIG.PADDLE_WIDTH, paddleHeight, 0xffffff);
     this.physics.add.existing(this.paddle, true);
     this.paddleBody = this.paddle.body as Phaser.Physics.Arcade.StaticBody;
@@ -55,6 +60,14 @@ export class GameScene extends Phaser.Scene {
 
     // 物理境界 (下辺はゲームオーバー判定のため世界の境界に含めない)
     this.physics.world.setBoundsCollision(true, true, true, false);
+
+    // ボールとブロックの衝突
+    this.physics.add.collider(this.ball, this.blocks, (_ball, block) => {
+      if (!(block as Phaser.GameObjects.Rectangle).active) return;
+      (block as Phaser.GameObjects.Rectangle).destroy();
+      this.score++;
+      this.scoreText.setText(`スコア: ${this.score}`);
+    });
 
     // スコア表示
     this.scoreText = this.add.text(W / 2, 20, 'スコア: 0', {
@@ -76,6 +89,28 @@ export class GameScene extends Phaser.Scene {
 
     // STARTボタン表示
     this.showStartButton();
+  }
+
+  private createBlocks(): void {
+    const W = this.scale.width;
+    const { BLOCK_ROWS, BLOCK_COLS, BLOCK_PADDING, BLOCK_TOP_OFFSET,
+            BLOCK_HEIGHT, BLOCK_COLOR, BLOCK_STROKE_COLOR, BLOCK_STROKE_WIDTH } = GAME_CONFIG;
+
+    const blockW = (W - BLOCK_PADDING * (BLOCK_COLS + 1)) / BLOCK_COLS;
+
+    this.blocks = this.add.group();
+
+    for (let row = 0; row < BLOCK_ROWS; row++) {
+      for (let col = 0; col < BLOCK_COLS; col++) {
+        const x = BLOCK_PADDING + col * (blockW + BLOCK_PADDING) + blockW / 2;
+        const y = BLOCK_TOP_OFFSET + row * (BLOCK_HEIGHT + BLOCK_PADDING) + BLOCK_HEIGHT / 2;
+
+        const block = this.add.rectangle(x, y, blockW, BLOCK_HEIGHT, BLOCK_COLOR);
+        block.setStrokeStyle(BLOCK_STROKE_WIDTH, BLOCK_STROKE_COLOR);
+        this.physics.add.existing(block, true);
+        this.blocks.add(block);
+      }
+    }
   }
 
   private showStartButton(): void {
